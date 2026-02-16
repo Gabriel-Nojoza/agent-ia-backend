@@ -27,29 +27,56 @@ agent = AIAgent()
 
 app = FastAPI(title="Agente IA - Planilhas")
 
-# CORS
+# =========================
+# CORS (Render + Vercel + Local)
+# =========================
 FRONTEND_URL = os.getenv("FRONTEND_URL", "").strip()
+
 allowed_origins = [
+    # dev local (Vite)
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+
+    # produção (Vercel)
+    "https://agent-ia-frontend.vercel.app",
 ]
-if FRONTEND_URL:
+
+# permite configurar outro domínio via Render ENV (ex: domínio custom)
+if FRONTEND_URL and FRONTEND_URL not in allowed_origins:
     allowed_origins.append(FRONTEND_URL)
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=False,
+    allow_credentials=False,  # deixe False se não usa cookies/autenticação por sessão
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# =========================
+# Models
+# =========================
 class ChatRequest(BaseModel):
     message: str
+
+
+# =========================
+# Routes
+# =========================
+@app.get("/")
+def root():
+    return {
+        "ok": True,
+        "service": "Agente IA - Planilhas",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
 
 @app.get("/health")
 def health():
     return {"ok": True}
+
 
 @app.post("/chat")
 def chat(body: ChatRequest):
@@ -93,5 +120,5 @@ def chat(body: ChatRequest):
         return {"answer": answer, "raw": {"plan": plan, "result": raw}}
 
     except Exception as e:
-        # importante: assim você vê o erro no Postman e no front (detail)
+        # mostra o erro no front e no Postman
         raise HTTPException(status_code=500, detail=str(e))
